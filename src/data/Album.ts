@@ -8,6 +8,12 @@ export interface Album {
 // Generated from https://monster-siren.hypergryph.com/music; covers are stored in public/albums.
 export const AlbumList: Album[] = [
   {
+    "id": "7754",
+    "name": "午夜钟敲十三下",
+    "img": "/albums/7754-1eb3885dbaea.png",
+    "sourceImg": "https://web.hycdn.cn/siren/pic/20261201/98f543dac7da9f7464ca042ca528f0be.png"
+  },
+  {
     "id": "5182",
     "name": "卫戍协议：规程OST",
     "img": "/albums/5182-a534d7425996.jpg",
