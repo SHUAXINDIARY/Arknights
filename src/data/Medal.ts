@@ -2849,5 +2849,6 @@ const _MedalGroupList = [
 
 export const MedalDataListMap = mergeUnique(_MedalDataListMap, dataMap.MedalDataListMap, 'name')
 
-export const MedalGroupList = mergeUnique(_MedalGroupList, dataMap.MedalGroupList, 'name')
+// 图片地址是套组选择器保存的标识。源站改名时，同一张图只保留最新名称。
+export const MedalGroupList = mergeUnique(dataMap.MedalGroupList, _MedalGroupList, 'img')
 

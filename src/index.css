@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Helvetica Neue', 'PingFang SC', Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -272,3 +272,66 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Shared Terra identity, including portaled pickers, settings and export controls.
+   Keep RGB theme tokens compatible with the existing utility classes. */
+:root, .dark {
+  --app-background: 242 243 239;
+  --app-foreground: 32 36 37;
+  --default-50: 248 249 245;
+  --default-100: 234 237 229;
+  --default-200: 207 212 201;
+  --default-300: 174 182 168;
+  --default-400: 104 114 98;
+  --default-500: 90 99 85;
+  --default-600: 70 79 66;
+  --default-700: 52 58 51;
+  --default-800: 32 36 37;
+  --primary-300: 86 99 37;
+  --primary-400: 86 99 37;
+  --primary-500: 86 99 37;
+  --secondary-300: 86 99 37;
+  --secondary-400: 86 99 37;
+  --secondary-500: 86 99 37;
+  color-scheme: light;
+  font-family: 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif;
+  background: #f2f3ef;
+  color: #202425;
+}
+body { display: block; background: #f2f3ef; }
+a { color: #566325; text-underline-offset: 4px; }
+a:hover { color: #39451a; }
+::selection { background: #d4e75a; color: #202425; }
+input { caret-color: #566325; }
+:focus-visible { outline: 2px solid #657129; outline-offset: 3px; }
+button:focus-visible, input:focus-visible { outline: 2px solid #657129; }
+button { border-radius: 2px; font-variant-numeric: tabular-nums; }
+button[class*="rounded-xl"] { border-radius: 2px; box-shadow: none; }
+button[class*="bg-blue-600"] { background: #202425; color: #d4e75a; }
+button[class*="bg-violet"], button[class*="bg-amber"] { background: #e4e8da; color: #39451a; }
+button:hover { transform: none; }
+.ui-dropdown-panel, .ui-modal-panel, .ui-drawer-panel, .ui-popover-panel { color: #202425; background: #f2f3ef; border: 1px solid #bcc4b4; border-radius: 2px; }
+.ui-dropdown-panel [class*="text-slate"], .ui-modal-panel [class*="text-slate"], .ui-drawer-panel [class*="text-slate"] { color: #424b3e; }
+.ui-dropdown-panel input, .ui-modal-panel input, .ui-drawer-panel select { background: #fafbf7; color: #202425; }
+.ui-dropdown-panel [role="option"] { border-radius: 0; color: #202425; }
+.ui-dropdown-panel [role="option"]:hover, .ui-dropdown-panel [aria-selected="true"] { background: #e4e9d4; }
+* { scrollbar-color: #858c88 #e7eae1; scrollbar-width: thin; }
+/* Mobile export remains a compact portrait document with uncropped media. */
+.mobile-archive { background: #e4e8df; color: #202425; }
+.mobile-archive__sheet { background: #f2f3ef; padding: 24px; border-top: 4px solid #657129; }
+.mobile-archive__heading { margin-inline: -24px; padding: 24px; background: #202425; color: #f2f3ef; }
+.mobile-archive__heading h1 { font-size: clamp(25px, 7vw, 36px); font-weight: 800; letter-spacing: -.03em; color: #d4e75a; }
+.mobile-archive__heading p { margin-top: 12px; font-size: 13px; }
+.mobile-archive__sheet .rounded-xl, .mobile-archive__sheet .rounded-full { border-radius: 0; }
+.mobile-archive__sheet > div { border-color: #cbd0c5; }
+.mobile-archive__sheet img { object-fit: contain; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Portaled forms must keep readable surfaces even when the saved theme is dark. */
+.ui-modal-panel label > span, .ui-drawer-panel label > span { color: #424b3e; }
+.ui-modal-panel label > span.relative, .ui-drawer-panel label > span.flex { background: #fafbf7; border-color: #bcc4b4; }
+.ui-modal-panel button[class*="bg-slate"], .ui-drawer-panel button[class*="bg-slate"] { background: #e4e8df; color: #202425; }
+.mobile-archive__sheet > div:first-child .text-lg { display: none; }
+.mobile-archive__sheet > div:first-child > div { margin-inline: auto; }

@@ -7,7 +7,8 @@ import type { ResultModel } from "./useResult";
 import "./DesktopResult.css";
 import SupersampledImage from "./SupersampledImage";
 
-function SectionHeading({ number, title, caption }: { number: string; title: string; caption: string }) {
+/** 中英分区标题使用同一语义层级，编号对应档案中的阅读顺序。 */
+function SectionHeading({ number, title, caption }: { number: string; title: string; caption: string }): React.JSX.Element {
     return (
         <div className="desktop-result__section-heading">
             <span aria-hidden="true" className="desktop-result__section-number">{number}</span>
@@ -18,7 +19,7 @@ function SectionHeading({ number, title, caption }: { number: string; title: str
 }
 
 /** PC 档案展板：个人索引、干员陈列与活动 / 收藏双栏。 */
-export default function DesktopResult({ result }: { result: ResultModel }) {
+export default function DesktopResult({ result }: { result: ResultModel }): React.JSX.Element {
     const {
         data, skin, activity, text, filterData, favoriteAlbum, ref,
         isSaving, handleSave, goto, t, shouldReduceMotion, motionProps,
@@ -55,7 +56,7 @@ export default function DesktopResult({ result }: { result: ResultModel }) {
                         <div className="desktop-result__identity">
                             {avatar ? <img src={avatar} alt="" className="desktop-result__avatar" /> : null}
                             <div className="min-w-0">
-                                <p className="desktop-result__eyebrow">{t("resultArchive")}</p>
+                                <p className="desktop-result__archive-title">CAREER ARCHIVE / {t("resultArchive")}</p>
                                 <h1 className="desktop-result__name">{data.name || t("Arknights Career Generator")}</h1>
                             </div>
                         </div>

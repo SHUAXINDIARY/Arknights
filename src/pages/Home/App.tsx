@@ -1,7 +1,6 @@
 import "./App.css";
 import {
   Button,
-  Chip,
   Popover,
   PopoverTrigger,
   PopoverContent,
@@ -98,7 +97,8 @@ const encourageVariants = {
   exit: { opacity: 0, y: -6, transition: { duration: 0.2 } },
 };
 
-function App() {
+/** 档案录入页仅编排展示；选择器、持久化与生成数据继续使用原有契约。 */
+function App(): React.JSX.Element {
   useToTop();
   const shouldReduceMotion = useReducedMotion();
   const [isShowPopover, setIsShowPopover] = useState(false);
@@ -157,34 +157,32 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen p-4 sm:p-8 bg-gradient-to-b from-background via-background to-primary-950/[0.06]">
+    <div className="career-page">
       <motion.div
-        className="max-w-md mx-auto"
+        className="career-shell"
         initial="hidden"
         animate="visible"
         {...noMotion}
       >
-        {/* 页头 */}
-        <motion.div variants={sectionVariants} custom={0}>
+        <header className="career-header">
+          <a href="/" className="career-wordmark" aria-label="Arknights">ARKNIGHTS<span>明日方舟</span></a>
           <Footer />
-        </motion.div>
-
-        <motion.div className="mb-8" variants={sectionVariants} custom={1}>
-          <Chip
-            size="lg"
-            variant="flat"
-            classNames={{
-              base: "bg-gradient-to-r from-primary-500/20 to-secondary-500/20 border border-primary-500/10",
-              content: "text-primary-300 font-medium",
-            }}
-          >
-            {t("Arknights Career Generator")}
-          </Chip>
-        </motion.div>
+        </header>
+        <motion.section className="career-intro" variants={sectionVariants} custom={0}>
+          <div>
+            <h1>CAREER<br /><span>ARCHIVE</span></h1>
+            <p className="career-title">{t("Arknights Career Generator")}</p>
+          </div>
+          <div className="career-intro-note">
+            <span>RHODES ISLAND / TERRA</span>
+            <p>{t("selectOrFillOne")}</p>
+            <a href="#career-fields">{t("edit")} <span aria-hidden="true">↓</span></a>
+          </div>
+        </motion.section>
 
         {/* 进度 */}
         <motion.div
-          className="mb-6"
+          className="career-progress"
           variants={sectionVariants}
           custom={2}
         >
@@ -217,8 +215,8 @@ function App() {
           </div>
         </motion.div>
 
-        {/* 表单区域 — 每项在视口内时淡入，hover 时边框微发光 */}
-        <div className="space-y-4 mb-8">
+        {/* 桌面多栏、手机单栏；不改变字段顺序，键盘与视觉阅读顺序一致。 */}
+        <div id="career-fields" className="career-fields">
           {Object.values(FormMap).map((item) => {
             const Com = item.components;
             const { params } = item;
@@ -235,7 +233,7 @@ function App() {
             return (
               <motion.div
                 key={item.field + item.name}
-                className="w-fit mx-auto rounded-xl transition-shadow duration-200 hover:shadow-[0_0_12px_-3px_rgb(59_130_246_/_0.3)]"
+                className="career-field"
                 variants={formItemVariants}
                 initial={shouldReduceMotion ? undefined : "hidden"}
                 whileInView={shouldReduceMotion ? undefined : "visible"}
@@ -255,7 +253,7 @@ function App() {
 
         {/* 操作按钮 */}
         <motion.div
-          className="flex flex-wrap gap-3 justify-center"
+          className="career-actions"
           initial={shouldReduceMotion ? undefined : "hidden"}
           whileInView={shouldReduceMotion ? undefined : "visible"}
           viewport={{ once: true, margin: "-20px" }}
@@ -281,7 +279,7 @@ function App() {
                 <Button
                   color={isGenerating ? "success" : "primary"}
                   isLoading={isGenerating}
-                  className={isGenerating ? "" : "shadow-md shadow-primary/20"}
+                  className="career-generate"
                 >
                   {isGenerating ? "✓" : t("generate")}
                 </Button>

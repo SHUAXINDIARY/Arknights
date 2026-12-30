@@ -2,19 +2,20 @@ import Footer from "../../components/Footer";
 import { FieldNameMapForI18n, FormField } from "../../utils/constant";
 import LazyLoadAvatar from "../../components/LazyLoadAvatar";
 import RenderTextCard from "../../components/RenderTextCard";
-import { Button, Chip } from "../../components/ui";
+import { Button } from "../../components/ui";
 import { motion } from "framer-motion";
 import { sectionVariants, avatarContainerVariants, avatarItemVariants, imageItemVariants, EASE_OUT_QUART, STAGGER_BASE } from "./resultMotion";
 import type { ResultModel } from "./useResult";
 
-const MobileResult = ({ result }: { result: ResultModel }) => {
+/** 移动档案保留独立导出节点，样式与桌面展板共享品牌语汇。 */
+const MobileResult = ({ result }: { result: ResultModel }): React.JSX.Element => {
     const { data, skin, activity, text, filterData, favoriteAlbum, ref, isSaving, handleSave, goto, t, shouldReduceMotion, motionProps } = result;
     return (
-        <div className="min-h-screen p-4 sm:p-8 relative">
+        <div className="mobile-archive min-h-screen p-4 sm:p-8 relative">
             <motion.div
                 data-export-motion
                 ref={ref}
-                className="max-w-md mx-auto"
+                className="mobile-archive__sheet max-w-md mx-auto"
                 initial="hidden"
                 animate="visible"
                 {...motionProps}
@@ -30,9 +31,7 @@ const MobileResult = ({ result }: { result: ResultModel }) => {
                     variants={sectionVariants}
                     custom={1}
                 >
-                    <Chip size="lg" color="primary" variant="flat">
-                        {t("Arknights Career Generator")}
-                    </Chip>
+                    <header className="mobile-archive__heading"><h1>CAREER ARCHIVE</h1><p>{t("Arknights Career Generator")}</p></header>
                 </motion.div>
 
                 {/* 干员区域 — 头像交错弹出 + hover 上浮 */}

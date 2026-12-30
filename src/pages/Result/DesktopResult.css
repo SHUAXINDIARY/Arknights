@@ -82,3 +82,30 @@
     .desktop-result__album { gap: 16px; padding: 16px; }
     .desktop-result__album h3 { font-size: 17px; }
 }
+
+/* Shared official-reference palette: dark profile masthead over archive paper. */
+.desktop-result, .dark .desktop-result {
+    --archive-accent: #566325;
+    --archive-paper: #f2f3ef;
+    --archive-surface: #e4e8df;
+    --archive-ink: #202425;
+    --archive-muted: #59615b;
+    --archive-line: #cbd0c5;
+    width: 100%; max-width: 1440px; margin-inline: auto;
+}
+.desktop-result__sheet { border: 0; padding-inline: 36px; }
+.desktop-result__header { margin-inline: -36px; padding-inline: 36px; border-top: 4px solid #d4e75a; background: #202425; color: #f2f3ef; }
+.desktop-result__masthead { border-color: #59615b; }
+.desktop-result__masthead > span { color: #d4e75a; }
+.desktop-result__archive-title { margin-top: 10px; font-size: 12px; letter-spacing: .1em; color: #d4e75a; }
+.desktop-result__identity { align-items: flex-start; }
+.desktop-result__identity > div { display: flex; flex-direction: column-reverse; }
+.desktop-result__name { font-size: clamp(32px, 4vw, 56px); margin-top: 0; }
+.desktop-result__preferences > div { border-left: 1px solid #858c88; }
+.desktop-result__preferences dt { color: #bfc7b9; }
+.desktop-result__section-heading { padding-top: 28px; }
+.desktop-result__section-number { font-size: 13px; }
+.desktop-result__section-caption { color: #566325; font-size: 11px; }
+.desktop-result__portrait { width: 100%; max-width: 100px; padding: 0; border: 0; }
+.desktop-result__skin-image { height: 340px; padding: 16px 0 0; }
+.desktop-result__colophon { padding-block: 24px; }
