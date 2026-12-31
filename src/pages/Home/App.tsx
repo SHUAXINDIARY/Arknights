@@ -4,10 +4,11 @@ import { useNavigate } from "react-router";
 import ArchiveHeader from "../../components/ArchiveHeader";
 import ArchiveIcon from "../../components/ArchiveIcon";
 import LazyLoadAvatar from "../../components/LazyLoadAvatar";
-import { Button } from "../../components/ui";
+import { Button, Link } from "../../components/ui";
 import { FormMap } from "../../components/FormRender";
 import InfoModal from "../../components/InfoModal";
 import { testData } from "../../data/testData";
+import { siteLinks } from "../../data/siteLinks";
 import { useLocalData, useToTop } from "../../hooks";
 import { RESULT_DATA_KEY } from "../../utils/constant";
 import { THook } from "../../utils/I18n/i18n";
@@ -119,10 +120,17 @@ export default function App(): JSX.Element {
             </div>
           </aside>
         </div>
-        <div className="editor-mobile-actions">
-          <span>{filled}/{FormMap.length} {t("archiveCompleted")}</span>
-          <Button onPress={generate} isLoading={isGenerating}>{t("archiveGenerate")}<ArchiveIcon name="arrow" size={17} /></Button>
-        </div>
+        {/* 手机生成操作和站点链接共用固定底栏，安全区留在两行下方。 */}
+        <footer className="editor-footer">
+          <div className="editor-mobile-actions">
+            <span>{filled}/{FormMap.length} {t("archiveCompleted")}</span>
+            <Button onPress={generate} isLoading={isGenerating}>{t("archiveGenerate")}<ArchiveIcon name="arrow" size={17} /></Button>
+          </div>
+          <div className="editor-footer__links">
+            <Link href={siteLinks.siteRepo} target="_blank">{t("siteRepo")}</Link>
+            <Link href={siteLinks.siteAuthor} target="_blank">{t("siteAuthor")}</Link>
+          </div>
+        </footer>
       </div>
       <InfoModal />
     </>

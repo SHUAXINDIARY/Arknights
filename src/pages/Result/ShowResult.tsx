@@ -24,19 +24,11 @@ export default function ShowResult(): JSX.Element {
   const avatar = data.customAvatar || data.main;
   const notes = (["favoriteMode", "favoriteEP", "hopeMember"] as const).filter((field) => data[field]);
   const hasArchive = Boolean(avatar || data.name || notes.length || cards.operators.length || cards.memories.length || cards.collection.length);
-  // 两处复用同一组操作，断点只显示一处，让键盘顺序与页面位置一致。
-  const actions = (
-    <>
-      <Button variant="light" color="default" onPress={() => goto("/")}><ArchiveIcon name="pencil" size={18} />{t("edit")}</Button>
-      <Button isLoading={isSaving} onPress={handleSave}><ArchiveIcon name="download" size={18} />{isSaving ? t("saving...") : t("export_result")}</Button>
-    </>
-  );
 
   return (
     <>
       <ArchiveHeader page="result" />
       <div className="archive-width result-page">
-        <div className="result-toolbar result-toolbar--top">{actions}</div>
         <div ref={ref} className="result-sheet">
           <header className="result-profile">
             <div className="result-profile__identity">
@@ -55,7 +47,16 @@ export default function ShowResult(): JSX.Element {
             </>
           ) : <p className="result-empty">{t("archiveEmpty")}</p>}
         </div>
-        <div className="result-toolbar result-toolbar--bottom">{actions}</div>
+        {/* 所有视口按同一顺序读到页尾操作，截图只捕获前面的档案。 */}
+        <footer className="result-toolbar">
+          <Button variant="bordered" color="default" onPress={() => goto("/")}>
+            <ArchiveIcon name="pencil" size={18} />{t("edit")}
+          </Button>
+          <Button isLoading={isSaving} onPress={handleSave}>
+            {isSaving ? null : <ArchiveIcon name="download" size={18} />}
+            {isSaving ? t("saving...") : t("export_result")}
+          </Button>
+        </footer>
       </div>
       <Modal isOpen={Boolean(preview)} onOpenChange={(open) => { if (!open) setPreview(null); }}>
         {preview ? <ModalContent aria-labelledby="result-preview-title" className="result-preview">

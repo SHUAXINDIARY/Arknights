@@ -1,8 +1,9 @@
 /* 截图沿用页面网格，内容区的留白同时作为 PNG 的内边距。 */
 .result-page { --result-inset: clamp(16px, 3vw, 32px); padding-block: 20px 48px; }
-.result-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-inline: var(--result-inset); }
-.result-toolbar--bottom { display: none; }
-.result-sheet { padding: 24px var(--result-inset) 40px; }
+.result-sheet { padding: 24px var(--result-inset) 32px; }
+.result-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-inline: var(--result-inset); padding-top: 20px; border-top: 1px solid var(--line); }
+.result-toolbar .archive-button { padding-inline: 20px; }
+.result-toolbar .archive-button[data-variant="solid"] { min-width: 10.5rem; }
 .result-profile__identity { display: flex; align-items: center; gap: 16px; }
 .result-profile h1 { min-width: 0; margin: 0; font-size: 2.5rem; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .result-profile__avatar { display: grid; flex: none; place-items: center; width: 72px; height: 72px; border-radius: var(--field-radius); background: var(--accent-soft); object-fit: cover; color: var(--accent); }
@@ -44,10 +45,9 @@
 @media (max-width: 540px) {
   .result-page { padding-block: 8px max(24px, env(safe-area-inset-bottom)); }
   .result-sheet { padding-block: 16px 24px; }
-  .result-toolbar--top { display: none; }
-  .result-toolbar--bottom { display: flex; align-items: stretch; margin-inline: var(--result-inset); padding: 12px 0 0; border-top: 1px solid var(--line); }
-  .result-toolbar--bottom .archive-button { padding-inline: 12px; }
-  .result-toolbar--bottom .archive-button[data-variant="solid"] { flex: 1; }
+  .result-toolbar { gap: 8px; padding-top: 12px; }
+  .result-toolbar .archive-button { padding-inline: 12px; }
+  .result-toolbar .archive-button[data-variant="solid"] { flex: 1; min-width: 0; }
   .result-profile h1 { font-size: 1.75rem; }
   .result-profile__avatar { width: 56px; height: 56px; }
   .result-profile__notes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); gap: 12px 16px; margin-top: 16px; }
