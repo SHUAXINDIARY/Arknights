@@ -9,9 +9,11 @@ interface MemberSelectProps {
   data?: (typeof memberNameAvatarMap)[0][];
   onSave?: (val: string) => void;
   formValue?: string;
+  fieldLabel?: string;
 }
 
-export default function MemberSelect({ name, label, data, onSave, formValue }: MemberSelectProps) {
+/** 保留 FormMap 的职业和稀有度选项，复用统一的搜索与键盘导航。 */
+export default function MemberSelect({ name, label, data, onSave, formValue, fieldLabel }: MemberSelectProps): React.JSX.Element {
   const items = data || memberNameAvatarMap;
 
   return (
@@ -19,7 +21,7 @@ export default function MemberSelect({ name, label, data, onSave, formValue }: M
       <SelectAutocomplete
         items={items}
         value={formValue}
-        label={label}
+        label={fieldLabel || label}
         placeholder={name}
         itemHeight={52}
         getKey={(item) => item.avatar}
@@ -45,4 +47,3 @@ export default function MemberSelect({ name, label, data, onSave, formValue }: M
     </div>
   );
 }
-

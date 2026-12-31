@@ -8,23 +8,25 @@ interface ActivitySelectProps {
   label?: string;
   onSave?: (val: string) => void;
   formValue?: string;
+  fieldLabel?: string;
   data?: (typeof ActivityList)[0][];
 }
 
-const ActivitySelect = ({ name, label, onSave, formValue, data = ActivityList }: ActivitySelectProps) => (
+/** 活动和蚀刻章共用图片列表，保留调用方已有的数据过滤。 */
+const ActivitySelect = ({ name, label, onSave, formValue, data = ActivityList, fieldLabel }: ActivitySelectProps): React.JSX.Element => (
   <div className="flex w-full flex-wrap justify-center gap-4 md:flex-nowrap">
     <SelectAutocomplete
       items={data}
       value={formValue}
-      label={label}
+      label={fieldLabel || label}
       placeholder={name}
       itemHeight={100}
       getKey={(item) => item.img}
       getText={(item) => item.name}
       renderItem={(item) => (
-        <div className="text-center">
+        <div className="archive-event-option">
           <LazyLoadAvatar url={item.img} useAvatar={false} />
-          {i18n.language === "zh" ? <span>{item.name.split(" ")[0]}</span> : null}
+          <span>{item.name}</span>
         </div>
       )}
       emptyText={i18n.t("Nothing found")}
@@ -34,4 +36,3 @@ const ActivitySelect = ({ name, label, onSave, formValue, data = ActivityList }:
 );
 
 export default ActivitySelect;
-

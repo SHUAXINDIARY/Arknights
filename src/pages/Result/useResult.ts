@@ -5,13 +5,11 @@ import { savePngByCanvas, savePngByHtmlInCanvas } from "../../utils";
 import { THook } from "../../utils/I18n/i18n";
 import { useLocalData } from "../../hooks";
 import { useNavigate } from "react-router";
-import { useReducedMotion } from "framer-motion";
-import { TOAST_DURATION_MS } from "./resultMotion";
 
 const EMPTY_RESULT_DATA: Record<string, string> = {};
 
+/** Continue using the saved field values and both existing export implementations. */
 export function useResult() {
-    const shouldReduceMotion = useReducedMotion();
     const { localData } = useLocalData<Record<string, string>>(
         RESULT_DATA_KEY,
         {},
@@ -20,23 +18,23 @@ export function useResult() {
     const goto = useNavigate();
     const { t } = THook();
     const [isSaving, setIsSaving] = useState(false);
-    /** 是否显示导出成功的 toast */
-    const [showSuccess, setShowSuccess] = useState(false);
+    const [exportStatus, setExportStatus] = useState<"success" | "error" | null>(null);
     /** 两条导出链路共用的结果区域 */
     const ref = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
-        if (!showSuccess) return;
+        if (!exportStatus) return;
         const timer = setTimeout(
-            () => setShowSuccess(false),
-            TOAST_DURATION_MS,
+            () => setExportStatus(null),
+            exportStatus === "error" ? 4500 : 2200,
         );
         return () => clearTimeout(timer);
-    }, [showSuccess]);
+    }, [exportStatus]);
 
     const handleSave = useCallback(async () => {
         if (isSaving) return;
 
+        setExportStatus(null);
         setIsSaving(true);
         try {
             const target = ref.current;
@@ -45,9 +43,9 @@ export function useResult() {
             if (!savedByHtmlInCanvas) {
                 await savePngByCanvas(target);
             }
-            setShowSuccess(true);
-        } catch (error) {
-            alert(error);
+            setExportStatus("success");
+        } catch {
+            setExportStatus("error");
         } finally {
             setIsSaving(false);
         }
@@ -104,12 +102,7 @@ export function useResult() {
 
     const favoriteAlbum = AlbumList.find((album) => album.img === data.favoriteAlbum || album.sourceImg === data.favoriteAlbum);
 
-    /** 关闭动画时的降级配置 */
-    const motionProps = shouldReduceMotion
-        ? { initial: undefined, animate: undefined, variants: undefined }
-        : {};
-
-    return { data, skin, activity, text, filterData, favoriteAlbum, ref, isSaving, handleSave, showSuccess, goto, t, shouldReduceMotion, motionProps };
+    return { data, skin, activity, filterData, favoriteAlbum, ref, isSaving, handleSave, exportStatus, goto, t };
 }
 
 export type ResultModel = ReturnType<typeof useResult>;

@@ -4,6 +4,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type ChangeEvent,
@@ -13,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { getT } from "../utils/I18n/i18n";
 
 type Color = "default" | "primary" | "secondary" | "success" | "warning" | "danger";
 type Variant = "solid" | "flat" | "light" | "bordered";
@@ -57,27 +59,20 @@ export function Button({
   type = "button",
   ...props
 }: ButtonProps) {
-  const sizeClass = size === "sm" ? "px-3 py-1.5 text-sm" : size === "lg" ? "px-5 py-3" : "px-4 py-2";
-  const variantClass = variant === "bordered"
-    ? `border border-current bg-transparent ${color === "default" ? "text-slate-600 dark:text-slate-200" : `text-${color}-500`}`
-    : variant === "light"
-      ? `bg-transparent ${color === "default" ? "text-slate-600 dark:text-slate-200" : `text-${color}-500`} hover:bg-slate-500/10`
-      : variant === "flat"
-        ? flatClasses[color]
-        : colorClasses[color];
-
+  // Variants share the same metrics so loading never shifts surrounding actions.
   return (
     <button
       {...props}
       type={type}
-      disabled={isDisabled || isLoading}
-      onClick={(event) => {
-        onClick?.(event);
-        onPress?.();
-      }}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[transform,background-color,color,box-shadow] duration-150 ease-out hover:scale-[1.02] active:scale-[0.97] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${variantClass} ${className}`}
+      disabled={props.disabled || isDisabled || isLoading}
+      aria-busy={isLoading || undefined}
+      onClick={(event) => { onClick?.(event); onPress?.(); }}
+      className={"archive-button " + className}
+      data-variant={variant}
+      data-color={color}
+      data-size={size}
     >
-      {isLoading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
+      {isLoading ? <span aria-hidden="true" className="archive-spinner" /> : null}
       {children}
     </button>
   );
@@ -130,22 +125,24 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
 }
 
-export function Input({ className = "", label, onValueChange, onClear, onChange, ...props }: InputProps) {
-  const [value, setValue] = useState(String(props.defaultValue ?? props.value ?? ""));
-  useEffect(() => {
-    if (props.value !== undefined) setValue(String(props.value));
-  }, [props.value]);
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setValue(event.target.value);
-    onChange?.(event);
-    onValueChange?.(event.target.value);
-  };
+/** Use the caller's value when supplied. Uncontrolled inputs keep only their own draft. */
+export function Input({ className = "", label, onValueChange, onClear, onChange, value, defaultValue, ...props }: InputProps): React.JSX.Element {
+  const [draft, setDraft] = useState(String(defaultValue ?? ""));
+  const displayedValue = value ?? draft;
   return (
-    <label className={`block ${className}`}>
-      {label ? <span className="mb-1 block text-sm text-slate-600 dark:text-slate-300">{label}</span> : null}
-      <span className="relative block">
-        <input {...props} value={value} onChange={handleChange} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" />
-        {onClear && value ? <button type="button" aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" onClick={() => { setValue(""); onClear(); onValueChange?.(""); }}>×</button> : null}
+    <label className={"archive-input " + className}>
+      {label ? <span className="archive-field-label">{label}</span> : null}
+      <span className="archive-input__wrap" data-clearable={Boolean(onClear && displayedValue)}>
+        <input {...props} value={displayedValue} onChange={(event) => {
+          if (value === undefined) setDraft(event.target.value);
+          onChange?.(event);
+          onValueChange?.(event.target.value);
+        }} className="archive-control" />
+        {onClear && displayedValue ? <button type="button" aria-label={getT("archiveClearSearch")} className="archive-input__clear" onClick={() => {
+          if (value === undefined) setDraft("");
+          onClear();
+          onValueChange?.("");
+        }}>×</button> : null}
       </span>
     </label>
   );
@@ -167,9 +164,9 @@ export function Select({ className = "", label, startContent, defaultSelectedKey
   return (
     <label className={`block ${className}`}>
       {label ? <span className="mb-1 block text-sm text-slate-600 dark:text-slate-300">{label}</span> : null}
-      <span className={`flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-600 dark:bg-slate-800 ${selectVariant} ${classNames?.trigger || ""}`}>
+      <span className={`archive-control archive-native-select ${selectVariant} ${classNames?.trigger || ""}`}>
         {startContent}
-        <select {...props} defaultValue={defaultSelectedKeys?.[0]} className={`w-full bg-transparent text-slate-800 outline-none dark:text-slate-100 ${selectSize}`}>{children}</select>
+        <select {...props} defaultValue={defaultSelectedKeys?.[0]} className={`w-full bg-transparent text-current ${selectSize}`}>{children}</select>
       </span>
     </label>
   );
@@ -197,6 +194,40 @@ export function useDisclosure(initial = false) {
   return { isOpen, onOpen: () => setIsOpen(true), onClose: () => setIsOpen(false), onOpenChange: (open: boolean) => setIsOpen(open) };
 }
 
+/** Trap focus while a picker is open and return it to its original trigger on close. */
+function useDialogFocus(isOpen: boolean, backdrop: React.RefObject<HTMLDivElement>, onOpenChange?: (open: boolean) => void): void {
+  const closeRef = useRef(onOpenChange);
+  useEffect(() => { closeRef.current = onOpenChange; }, [onOpenChange]);
+  useEffect(() => {
+    if (!isOpen || !backdrop.current) return;
+    const previous = document.activeElement;
+    const panel = backdrop.current.querySelector<HTMLElement>("[role=dialog]");
+    if (!panel) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusable = (): HTMLElement[] => Array.from(panel.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']",
+    )).filter((element) => element.getClientRects().length > 0);
+    (panel.querySelector<HTMLElement>("input, select") ?? panel).focus();
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") { event.preventDefault(); closeRef.current?.(false); }
+      if (event.key !== "Tab") return;
+      const controls = focusable();
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || !last) { event.preventDefault(); return; }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [backdrop, isOpen]);
+}
+
 interface ModalContextValue { close: () => void; }
 const ModalContext = createContext<ModalContextValue | null>(null);
 
@@ -218,19 +249,14 @@ export function Modal({ isOpen, onOpenChange, animateClose = false, children }: 
     return () => window.clearTimeout(timeout);
   }, [isOpen, isPresent, animateClose]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange?.(false);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onOpenChange]);
+  const backdrop = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (backdrop.current) backdrop.current.inert = !isOpen; }, [isOpen, isPresent]);
+  useDialogFocus(isOpen, backdrop, onOpenChange);
   if (!isOpen && (!animateClose || !isPresent)) return null;
   const close = () => { if (isOpen) onOpenChange?.(false); };
   return createPortal(
     <div
-      ref={(node) => { if (node) node.inert = !isOpen; }}
+      ref={backdrop}
       data-state={isOpen ? "open" : "closed"}
       aria-hidden={!isOpen || undefined}
       className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
@@ -245,10 +271,11 @@ export function Modal({ isOpen, onOpenChange, animateClose = false, children }: 
   );
 }
 
-export function ModalContent({ className = "", children }: { className?: string; children: ReactNode | ((onClose: () => void) => ReactNode) }) {
+/** Dialog titles belong to their callers so that pickers and image previews announce their context. */
+export function ModalContent({ className = "", children, ...props }: Omit<HTMLAttributes<HTMLDivElement>, "children"> & { children: ReactNode | ((onClose: () => void) => ReactNode) }): React.JSX.Element {
   const context = useContext(ModalContext);
   const content = typeof children === "function" ? children(context?.close ?? (() => undefined)) : children;
-  return <div role="dialog" aria-modal="true" className={`ui-modal-panel flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900 ${className}`}>{content}</div>;
+  return <div {...props} tabIndex={-1} role="dialog" aria-modal="true" className={"ui-modal-panel " + className}>{content}</div>;
 }
 
 export function ModalHeader({ className = "", children, ...props }: HTMLAttributes<HTMLDivElement>) { return <div {...props} className={`shrink-0 border-b border-slate-200 px-5 py-4 dark:border-slate-700 ${className}`}>{children}</div>; }
@@ -258,24 +285,19 @@ export function ModalFooter({ className = "", children, ...props }: HTMLAttribut
 interface DrawerContextValue { close: () => void; }
 const DrawerContext = createContext<DrawerContextValue | null>(null);
 
-export function Drawer({ isOpen, onOpenChange, children }: { isOpen: boolean; onOpenChange?: (open: boolean) => void; placement?: "left" | "right"; size?: string; classNames?: Record<string, string>; children: ReactNode }) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange?.(false);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onOpenChange]);
+/** Portaling the drawer avoids clipping by route transitions and the sticky header. */
+export function Drawer({ isOpen, onOpenChange, children }: { isOpen: boolean; onOpenChange?: (open: boolean) => void; placement?: "left" | "right"; size?: string; classNames?: Record<string, string>; children: ReactNode }): React.JSX.Element | null {
+  const backdrop = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, backdrop, onOpenChange);
   if (!isOpen) return null;
-  const close = () => onOpenChange?.(false);
-  return <div className="ui-drawer-backdrop fixed inset-0 z-50 bg-slate-950/50" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><DrawerContext.Provider value={{ close }}>{children}</DrawerContext.Provider></div>;
+  const close = (): void => onOpenChange?.(false);
+  return createPortal(<div ref={backdrop} className="ui-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><DrawerContext.Provider value={{ close }}>{children}</DrawerContext.Provider></div>, document.body);
 }
 
-export function DrawerContent({ children }: { children: ReactNode | ((onClose: () => void) => ReactNode) }) {
+export function DrawerContent({ children }: { children: ReactNode | ((onClose: () => void) => ReactNode) }): React.JSX.Element {
   const context = useContext(DrawerContext);
   const content = typeof children === "function" ? children(context?.close ?? (() => undefined)) : children;
-  return <aside className="ui-drawer-panel h-full w-full max-w-xs overflow-y-auto bg-white shadow-2xl dark:bg-slate-900">{content}</aside>;
+  return <aside role="dialog" aria-modal="true" aria-label={getT("Language")} tabIndex={-1} className="ui-drawer-panel">{content}</aside>;
 }
 export function DrawerHeader({ className = "", children }: HTMLAttributes<HTMLDivElement>) { return <div className={`px-5 py-4 ${className}`}>{children}</div>; }
 export function DrawerBody({ className = "", children }: HTMLAttributes<HTMLDivElement>) { return <div className={`px-5 py-4 ${className}`}>{children}</div>; }
@@ -303,4 +325,3 @@ export function PopoverContent({ children }: { children: ReactNode }) {
   if (!context?.open) return null;
   return <div className="ui-popover-panel absolute bottom-full left-1/2 z-30 mb-2 w-64 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">{children}</div>;
 }
-

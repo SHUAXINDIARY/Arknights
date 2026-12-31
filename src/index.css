@@ -1,66 +1,8 @@
+@import "./archive-ui.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  font-family: 'Helvetica Neue', 'PingFang SC', Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
-button {
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-}
-button:hover {
-  border-color: transparent;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-}
 
 /* Local theme tokens used by the app's components. These replace the former
    component-library theme while keeping the existing visual language. */
@@ -95,19 +37,6 @@ button:focus-visible {
   --danger-500: 244 63 94;
 }
 
-.dark {
-  --app-background: 15 23 42;
-  --app-foreground: 226 232 240;
-  --default-50: 30 41 59;
-  --default-100: 51 65 85;
-  --default-200: 71 85 105;
-  --default-300: 100 116 139;
-  --default-400: 148 163 184;
-  --default-500: 148 163 184;
-  --default-600: 203 213 225;
-  --default-700: 226 232 240;
-  --default-800: 241 245 249;
-}
 
 .bg-background { background-color: rgb(var(--app-background)); }
 .text-primary { color: rgb(var(--primary-500)); }
@@ -173,6 +102,7 @@ button:focus-visible {
 .text-small { font-size: .875rem; line-height: 1.25rem; }
 .text-tiny { font-size: .75rem; line-height: 1rem; }
 
+
 /* Motion primitives shared by locally implemented controls. */
 @keyframes ui-fade-in {
   from { opacity: 0; }
@@ -214,124 +144,6 @@ button:focus-visible {
 .ui-modal-backdrop[data-state="closed"] .ui-modal-panel {
   animation: ui-panel-out 220ms cubic-bezier(.25, 1, .5, 1) both;
 }
-.skin-preview img { max-height: 100%; object-fit: contain; }
-
-.skin-option {
-  position: relative;
-  display: block;
-  flex-shrink: 0;
-  padding: 0;
-  border-radius: 1rem;
-  background: transparent;
-  perspective: 700px;
-}
-
-.skin-option__surface {
-  height: 100%;
-  border-radius: inherit;
-  pointer-events: none;
-  transition: transform 160ms cubic-bezier(.25, 1, .5, 1), box-shadow 160ms cubic-bezier(.25, 1, .5, 1);
-}
-
-.skin-option:focus-visible {
-  z-index: 10;
-  outline: 2px solid rgb(var(--primary-400));
-  outline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  /* Reserve space for the enlarged first/last rows inside the scroll area. */
-  .skin-options { padding-block: 24px; }
-
-  .skin-option[data-floating="true"] { z-index: 10; }
-
-  .skin-option[data-floating="true"] .skin-option__surface {
-    transform: translate3d(var(--skin-offset-x, 0px), calc(var(--skin-offset-y, 0px) - 6px), 0)
-      rotateX(var(--skin-rotate-x, 0deg)) rotateY(var(--skin-rotate-y, 0deg)) scale(1.24);
-    box-shadow: 0 16px 28px -8px rgb(15 23 42 / .4), 0 0 0 2px rgb(var(--primary-400) / .7);
-    transition-duration: 220ms;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skin-option[data-floating="true"] .skin-option__surface {
-    transform: scale(1.24);
-  }
-}
 .ui-drawer-panel { animation: ui-drawer-in 300ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)) both; }
 .ui-popover-panel,
 .ui-dropdown-panel { animation: ui-dropdown-in 200ms var(--ease-out-quart, cubic-bezier(.25, 1, .5, 1)) both; transform-origin: top center; }
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Shared Terra identity, including portaled pickers, settings and export controls.
-   Keep RGB theme tokens compatible with the existing utility classes. */
-:root, .dark {
-  --app-background: 242 243 239;
-  --app-foreground: 32 36 37;
-  --default-50: 248 249 245;
-  --default-100: 234 237 229;
-  --default-200: 207 212 201;
-  --default-300: 174 182 168;
-  --default-400: 104 114 98;
-  --default-500: 90 99 85;
-  --default-600: 70 79 66;
-  --default-700: 52 58 51;
-  --default-800: 32 36 37;
-  --primary-300: 86 99 37;
-  --primary-400: 86 99 37;
-  --primary-500: 86 99 37;
-  --secondary-300: 86 99 37;
-  --secondary-400: 86 99 37;
-  --secondary-500: 86 99 37;
-  color-scheme: light;
-  font-family: 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif;
-  background: #f2f3ef;
-  color: #202425;
-}
-body { display: block; background: #f2f3ef; }
-a { color: #566325; text-underline-offset: 4px; }
-a:hover { color: #39451a; }
-::selection { background: #d4e75a; color: #202425; }
-input { caret-color: #566325; }
-:focus-visible { outline: 2px solid #657129; outline-offset: 3px; }
-button:focus-visible, input:focus-visible { outline: 2px solid #657129; }
-button { border-radius: 2px; font-variant-numeric: tabular-nums; }
-button[class*="rounded-xl"] { border-radius: 2px; box-shadow: none; }
-button[class*="bg-blue-600"] { background: #202425; color: #d4e75a; }
-button[class*="bg-violet"], button[class*="bg-amber"] { background: #e4e8da; color: #39451a; }
-button:hover { transform: none; }
-.ui-dropdown-panel, .ui-modal-panel, .ui-drawer-panel, .ui-popover-panel { color: #202425; background: #f2f3ef; border: 1px solid #bcc4b4; border-radius: 2px; }
-.ui-dropdown-panel [class*="text-slate"], .ui-modal-panel [class*="text-slate"], .ui-drawer-panel [class*="text-slate"] { color: #424b3e; }
-.ui-dropdown-panel input, .ui-modal-panel input, .ui-drawer-panel select { background: #fafbf7; color: #202425; }
-.ui-dropdown-panel [role="option"] { border-radius: 0; color: #202425; }
-.ui-dropdown-panel [role="option"]:hover, .ui-dropdown-panel [aria-selected="true"] { background: #e4e9d4; }
-* { scrollbar-color: #858c88 #e7eae1; scrollbar-width: thin; }
-/* Mobile export remains a compact portrait document with uncropped media. */
-.mobile-archive { background: #e4e8df; color: #202425; }
-.mobile-archive__sheet { background: #f2f3ef; padding: 24px; border-top: 4px solid #657129; }
-.mobile-archive__heading { margin-inline: -24px; padding: 24px; background: #202425; color: #f2f3ef; }
-.mobile-archive__heading h1 { font-size: clamp(25px, 7vw, 36px); font-weight: 800; letter-spacing: -.03em; color: #d4e75a; }
-.mobile-archive__heading p { margin-top: 12px; font-size: 13px; }
-.mobile-archive__sheet .rounded-xl, .mobile-archive__sheet .rounded-full { border-radius: 0; }
-.mobile-archive__sheet > div { border-color: #cbd0c5; }
-.mobile-archive__sheet img { object-fit: contain; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
-
-/* Portaled forms must keep readable surfaces even when the saved theme is dark. */
-.ui-modal-panel label > span, .ui-drawer-panel label > span { color: #424b3e; }
-.ui-modal-panel label > span.relative, .ui-drawer-panel label > span.flex { background: #fafbf7; border-color: #bcc4b4; }
-.ui-modal-panel button[class*="bg-slate"], .ui-drawer-panel button[class*="bg-slate"] { background: #e4e8df; color: #202425; }
-.mobile-archive__sheet > div:first-child .text-lg { display: none; }
-.mobile-archive__sheet > div:first-child > div { margin-inline: auto; }

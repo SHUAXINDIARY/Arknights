@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from "react";
+import { THook } from "../utils/I18n/i18n";
+import ArchiveIcon from "./ArchiveIcon";
 
+/** 选项以现有资源地址为键，视窗只渲染附近的选项以支撑大列表。 */
 interface SelectAutocompleteProps<T> {
   items: T[];
   value?: string;
@@ -13,120 +16,111 @@ interface SelectAutocompleteProps<T> {
   emptyText?: string;
 }
 
-export default function SelectAutocomplete<T>({
-  items,
-  value,
-  label,
-  placeholder,
-  itemHeight = 52,
-  getKey,
-  getText,
-  renderItem,
-  onChange,
-  emptyText = "Nothing found",
-}: SelectAutocompleteProps<T>) {
+/** 搜索和键盘游标只影响当前面板，确认后才向表单提交资源地址。 */
+export default function SelectAutocomplete<T>({ items, value, label, placeholder, itemHeight = 52, getKey, getText, renderItem, onChange, emptyText }: SelectAutocompleteProps<T>): JSX.Element {
+  const { t } = THook();
+  const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selectedKey, setSelectedKey] = useState(value ?? "");
+  const [active, setActive] = useState(-1);
+  const [localKey, setLocalKey] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
-
-  useEffect(() => {
-    if (value !== undefined) setSelectedKey(value);
-  }, [value]);
-
-  useEffect(() => {
-    const handleDocumentPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    document.addEventListener("pointerdown", handleDocumentPointerDown);
-    return () => document.removeEventListener("pointerdown", handleDocumentPointerDown);
-  }, []);
-
-  useEffect(() => {
-    setScrollTop(0);
-    listRef.current?.scrollTo({ top: 0 });
-  }, [query]);
-
-  const selectedItem = items.find((item) => getKey(item) === selectedKey);
-  const selectedText = selectedItem ? getText(selectedItem) : "";
+  const selectedKey = value ?? localKey;
+  const selectedItem = selectedKey ? items.find((item) => getKey(item) === selectedKey) : undefined;
   const filteredItems = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
-    if (!normalizedQuery) return items;
-    return items.filter((item) => getText(item).toLocaleLowerCase().includes(normalizedQuery));
+    const normalized = query.trim().toLocaleLowerCase();
+    return normalized ? items.filter((item) => getText(item).toLocaleLowerCase().includes(normalized)) : items;
   }, [items, query, getText]);
-  const viewportHeight = 288;
-  const overscan = 4;
-  const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
-  const endIndex = Math.min(
-    filteredItems.length,
-    startIndex + Math.ceil(viewportHeight / itemHeight) + overscan * 2,
-  );
-  const visibleItems = filteredItems.slice(startIndex, endIndex);
+  const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - 4);
+  const endIndex = Math.min(filteredItems.length, startIndex + Math.ceil(280 / itemHeight) + 8);
+  const listId = id + "-options";
 
-  const choose = (item: T) => {
-    const nextKey = getKey(item);
-    setSelectedKey(nextKey);
+  // 注册监听只在菜单打开时发生，避免每个表单字段都挂载全局监听。
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOutside = (event: PointerEvent): void => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [isOpen]);
+
+  function open(): void {
     setQuery("");
+    setActive(-1);
+    setScrollTop(0);
+    setIsOpen(true);
+  }
+
+  function choose(item: T): void {
+    const key = getKey(item);
+    setLocalKey(key);
     setIsOpen(false);
-    onChange?.(nextKey);
-  };
+    onChange?.(key);
+    triggerRef.current?.focus();
+  }
+
+  function handleSearchKey(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+    if (event.key === "Enter" && active >= 0 && filteredItems[active]) {
+      event.preventDefault();
+      choose(filteredItems[active]);
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    if (!filteredItems.length) return;
+    const next = Math.max(0, Math.min(filteredItems.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)));
+    setActive(next);
+    // 虚拟列表先滚动到目标行，辅助技术才能找到活动选项。
+    const list = listRef.current;
+    if (!list) return;
+    const top = next * itemHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (top + itemHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + itemHeight - list.clientHeight;
+  }
 
   return (
-    <div ref={rootRef} className="relative w-52">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900"
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        {label ? <span className="block text-xs text-slate-500">{label}</span> : null}
-        <span className="flex items-center justify-between gap-2 text-sm text-slate-800 dark:text-slate-100">
-          <span className={selectedText ? "" : "text-slate-400"}>{selectedText || placeholder}</span>
-          <span aria-hidden="true" className={`text-slate-500 transition-transform ${isOpen ? "rotate-180" : ""}`}>⌄</span>
-        </span>
+    <div className="archive-picker" ref={rootRef} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+    }}>
+      <span className="archive-field-label" id={id + "-label"}>{label || placeholder || t("archiveChoose")}</span>
+      <button type="button" ref={triggerRef} aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={isOpen ? listId : undefined} aria-labelledby={id + "-label " + id + "-value"} className="archive-control archive-picker__trigger" onClick={() => isOpen ? setIsOpen(false) : open()} onKeyDown={(event) => {
+        if (event.key === "ArrowDown" && !isOpen) { event.preventDefault(); open(); }
+      }}>
+        <span id={id + "-value"} className={selectedItem ? "" : "archive-placeholder"}>{selectedItem ? getText(selectedItem) : placeholder || t("archiveChoose")}</span>
+        <ArchiveIcon name="chevron" size={16} />
       </button>
-
       {isOpen ? (
-        <div className="ui-dropdown-panel absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-          <input
-            autoFocus
-            value={query}
-            inputMode="search"
-            placeholder={placeholder}
-            aria-label={label || placeholder}
-            className="w-full border-b border-slate-200 bg-transparent px-3 py-2 text-sm outline-none dark:border-slate-700 dark:text-slate-100"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <div
-            ref={listRef}
-            role="listbox"
-            className="max-h-72 overflow-y-auto p-1"
-            onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-          >
-            {filteredItems.length > 0 ? (
-              <div style={{ paddingTop: startIndex * itemHeight, paddingBottom: (filteredItems.length - endIndex) * itemHeight }}>
-                {visibleItems.map((item) => (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={getKey(item) === selectedKey}
-                    key={getKey(item)}
-                    className="block w-full rounded-lg px-2 py-1 text-left transition-[transform,background-color] duration-150 hover:translate-x-0.5 hover:bg-blue-50 active:scale-[0.99] dark:hover:bg-slate-800 motion-reduce:transform-none"
-                    style={{ minHeight: itemHeight }}
-                    onClick={() => choose(item)}
-                  >
-                    {renderItem(item)}
-                  </button>
-                ))}
-              </div>
-            ) : <div className="px-3 py-4 text-center text-sm text-slate-500">{emptyText}</div>}
+        <div className="ui-dropdown-panel archive-picker__panel">
+          <label className="archive-picker__search">
+            <ArchiveIcon name="search" size={17} />
+            <input autoFocus value={query} role="combobox" aria-label={t("archiveSearch")} aria-expanded="true" aria-autocomplete="list" aria-controls={listId} aria-activedescendant={active >= startIndex && active < endIndex ? listId + "-" + active : undefined} placeholder={t("archiveSearch")} onKeyDown={handleSearchKey} onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(-1);
+              setScrollTop(0);
+              listRef.current?.scrollTo({ top: 0 });
+            }} />
+          </label>
+          <div ref={listRef} id={listId} role="listbox" aria-labelledby={id + "-label"} className="archive-picker__list" onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}>
+            <div style={{ paddingTop: startIndex * itemHeight, paddingBottom: (filteredItems.length - endIndex) * itemHeight }}>
+              {filteredItems.slice(startIndex, endIndex).map((item, index) => {
+                const key = getKey(item);
+                const position = startIndex + index;
+                return <button key={key + "-" + getText(item)} type="button" role="option" id={listId + "-" + position} tabIndex={-1} aria-selected={key === selectedKey} data-active={position === active} className="archive-picker__option" style={{ height: itemHeight }} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}>{renderItem(item)}</button>;
+              })}
+            </div>
           </div>
+          {!filteredItems.length ? <p className="archive-picker__empty" role="status">{emptyText || t("Nothing found")}</p> : null}
         </div>
       ) : null}
     </div>
   );
 }
-

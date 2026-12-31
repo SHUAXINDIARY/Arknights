@@ -1,3 +1,4 @@
+import { createElement, type ComponentType, type ReactElement } from "react";
 import { ActivityList } from "../data/ActivityImg";
 import { AvatarList } from "../data/Avatar";
 import { MedalDataListMap, MedalGroupList } from "../data/Medal";
@@ -11,20 +12,32 @@ import ActivitySelect from "./ActivitySelect";
 import AlbumSelect from "./AlbumSelect";
 import CustomInput from "./CustomInput";
 import MemberSelect from "./MemberSelect";
-import SkinSelect, { SkinSelectProps } from "./SkinSelect";
-import type { InputProps } from "./ui";
+import SkinSelect from "./SkinSelect";
 
-type SelectPropsExtra = {
-  data?: unknown;
-  [key: string]: unknown;
-};
+interface FormControlProps {
+  fieldLabel?: string;
+  formValue?: string;
+  onSave?: (value: string) => void;
+}
+
+/** Pair each component with its options before combining fields into the editor list. */
+function defineField<Field extends string, Props extends FormControlProps>(definition: {
+  name: string;
+  field: Field;
+  components: ComponentType<Props>;
+  params: NoInfer<Omit<Props, keyof FormControlProps>>;
+}): typeof definition & { render: (state: FormControlProps) => ReactElement } {
+  const render = (state: FormControlProps): ReactElement => {
+    // Params supply component-specific props and state supplies only the common editor props.
+    return createElement(definition.components, { ...definition.params, ...state } as Props);
+  };
+  return Object.assign(definition, { render });
+}
 
 const ActivityTypes = ["主线", "支线", "故事", "集成战略"];
 
-console.log(ActivityList);
-
 export const FormMap = [
-  {
+  defineField({
     get name() {
       return getT("firstPurchasedSkin");
     },
@@ -34,9 +47,9 @@ export const FormMap = [
       get label() {
         return getT("selectFirstSkin");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteSkin");
     },
@@ -46,9 +59,9 @@ export const FormMap = [
       get label() {
         return getT("selectFavoriteSkin");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("mainOperator");
     },
@@ -61,9 +74,9 @@ export const FormMap = [
       get name() {
         return getT("selectOperator");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("firstSixStar");
     },
@@ -77,9 +90,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.six),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("beginnerFriendOperator");
     },
@@ -92,9 +105,9 @@ export const FormMap = [
       get name() {
         return getT("selectOperator");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteOperator");
     },
@@ -107,9 +120,9 @@ export const FormMap = [
       get name() {
         return getT("selectOperator");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteSixStarOperator");
     },
@@ -123,9 +136,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.six),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteFiveStarOperator");
     },
@@ -139,9 +152,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.five),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteFourStarOperator");
     },
@@ -155,9 +168,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.four),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteThreeStarOperator");
     },
@@ -171,9 +184,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.three),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteVanguard");
     },
@@ -187,9 +200,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.XF),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteGuard");
     },
@@ -203,9 +216,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.JW),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteSniper");
     },
@@ -219,9 +232,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.JJ),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteMedic");
     },
@@ -235,9 +248,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.YL),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteDefender");
     },
@@ -251,9 +264,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.ZZ),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteCaster");
     },
@@ -267,9 +280,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.SS),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteSupporter");
     },
@@ -283,9 +296,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.FZ),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteSpecialist");
     },
@@ -299,9 +312,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.TZ),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("luckiestPull");
     },
@@ -314,9 +327,9 @@ export const FormMap = [
       get name() {
         return getT("selectOperator");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("unluckiestPull");
     },
@@ -329,9 +342,9 @@ export const FormMap = [
       get name() {
         return getT("selectOperator");
       },
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteMaleOperator");
     },
@@ -345,9 +358,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.MAN),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteFemaleOperator");
     },
@@ -361,9 +374,9 @@ export const FormMap = [
         return getT("selectOperator");
       },
       data: getSortData(MEMBER_SORT_KEY.WOMAN),
-    } as SelectPropsExtra,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("firstEvent");
     },
@@ -377,11 +390,9 @@ export const FormMap = [
         return getT("selectActivity");
       },
       data: ActivityList,
-    } as SelectPropsExtra & {
-      data: (typeof ActivityList)[0][];
     },
-  },
-  {
+  }),
+  defineField({
     get name() {
       return getT("favoriteStory");
     },
@@ -401,11 +412,9 @@ export const FormMap = [
         );
         return isExist.length;
       }),
-    } as SelectPropsExtra & {
-      data: (typeof ActivityList)[0][];
     },
-  },
-  {
+  }),
+  defineField({
     get name() {
       return getT("favoriteMedalGroup");
     },
@@ -419,11 +428,9 @@ export const FormMap = [
         return getT("selectMedalGroup");
       },
       data: MedalGroupList,
-    } as SelectPropsExtra & {
-      data: (typeof MedalGroupList)[0][];
     },
-  },
-  {
+  }),
+  defineField({
     get name() {
       return getT("favoritePermanentMode");
     },
@@ -436,9 +443,9 @@ export const FormMap = [
       get label() {
         return getT("favoritePermanentMode");
       },
-    } as InputProps,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteEP");
     },
@@ -451,17 +458,17 @@ export const FormMap = [
       get label() {
         return getT("favoriteEP");
       },
-    } as InputProps,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("favoriteAlbum");
     },
     field: "favoriteAlbum",
     components: AlbumSelect,
-    params: {} as SelectPropsExtra,
-  },
-  {
+    params: {},
+  }),
+  defineField({
     get name() {
       return getT("mostAnticipatedSatellite");
     },
@@ -474,9 +481,9 @@ export const FormMap = [
       get label() {
         return getT("mostAnticipatedSatellite");
       },
-    } as InputProps,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("inGameName");
     },
@@ -489,9 +496,9 @@ export const FormMap = [
       get label() {
         return getT("inGameName");
       },
-    } as InputProps,
-  },
-  {
+    },
+  }),
+  defineField({
     get name() {
       return getT("customAvatar");
     },
@@ -520,6 +527,6 @@ export const FormMap = [
           };
         }
       ),
-    } as SkinSelectProps,
-  },
+    },
+  }),
 ];

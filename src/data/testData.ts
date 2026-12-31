@@ -1,7 +1,7 @@
-import { FieldNameMap } from "../utils/constant";
 import { AlbumList } from "./Album";
 
-export const testData = {
+/** 示例使用与本地草稿相同的字段和字符串值。 */
+export const testData: Record<string, string> = {
     firstSkin:
         "https://media.prts.wiki/9/91/%E5%8D%8A%E8%BA%AB%E5%83%8F_%E5%B9%BD%E7%81%B5%E9%B2%A8_skin1.png",
     favoriteSkin:
@@ -37,4 +37,4 @@ export const testData = {
     favoriteAlbum: AlbumList[0]?.img || "",
     hopeMember: "克莱门莎",
     name: "刷新#4086",
-} as typeof FieldNameMap;
+};

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
+import LazyLoadAvatar from "../../components/LazyLoadAvatar";
 
 /** 仅转换已知 PRTS 缩略图格式，其他地址（含 data URL）保持原样。 */
 function getOriginalImageUrl(src: string) {
@@ -9,7 +10,7 @@ function getOriginalImageUrl(src: string) {
 }
 
 /** 从原图生成高密度、等比例的展示图；输出仍为 img，兼容结果截图。 */
-export default function SupersampledImage({ src, alt }: { src: string; alt: string }) {
+export default function SupersampledImage({ src, alt }: { src: string; alt: string }): JSX.Element {
     const ref = useRef<HTMLImageElement>(null);
     const [sample, setSample] = useState<{ src: string; url: string } | null>(null);
     const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -71,6 +72,9 @@ export default function SupersampledImage({ src, alt }: { src: string; alt: stri
             image.onerror = null;
         };
     }, [displaySource]);
+
+    // Reuse the shared placeholder if the original image cannot load.
+    if (failedSource === src) return <LazyLoadAvatar url={src} useAvatar={false} useLazyLoad={false} alt={alt} />;
 
     return (
         <img

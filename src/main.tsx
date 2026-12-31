@@ -1,13 +1,13 @@
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./pages/Home/App.tsx";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
 import "./utils/I18n/i18n.ts";
 import { createBrowserRouter, Outlet, RouterProvider, useLocation } from "react-router";
 import ShowRes from "./pages/Result/ShowResult.tsx";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
-function RouteTransition() {
+/** 两个页面使用同一轻量转场，并跟随系统减少动态效果偏好。 */
+function RouteTransition(): React.JSX.Element {
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
 
@@ -38,7 +38,5 @@ const ROUTES = createBrowserRouter([
 ]);
 
 createRoot(document.getElementById("root")!).render(
-  <NextThemesProvider themes={["dark"]}>
-    <RouterProvider router={ROUTES} />
-  </NextThemesProvider>
+  <RouterProvider router={ROUTES} />
 );

@@ -116,6 +116,8 @@ const createSnapshotClone = (target: HTMLElement) => {
         control.removeAttribute("disabled");
         control.style.opacity = "1";
     }
+    // 操作图标仅用于网页预览。冻结布局之后移除，避免出现在导出档案中。
+    clone.querySelectorAll("[data-export-ignore]").forEach((element) => element.remove());
     clone.style.margin = "0";
     clone.style.transform = "none";
     return clone;

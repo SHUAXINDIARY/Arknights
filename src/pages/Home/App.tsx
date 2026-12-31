@@ -1,320 +1,110 @@
 import "./App.css";
-import {
-  Button,
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  Progress,
-} from "../../components/ui";
-import { FormMap } from "../../components/FormRender";
-import { RESULT_DATA_KEY } from "../../utils/constant";
-import { useMemo, useRef, useState } from "react";
-import Footer from "../../components/Footer";
-import { testData } from "../../data/testData";
-import { THook } from "../../utils/I18n/i18n";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { useNavigate } from "react-router";
-import { useLocalData, useToTop } from "../../hooks";
+import ArchiveHeader from "../../components/ArchiveHeader";
+import ArchiveIcon from "../../components/ArchiveIcon";
+import { Button } from "../../components/ui";
+import { FormMap } from "../../components/FormRender";
 import InfoModal from "../../components/InfoModal";
-import {
-  motion,
-  useReducedMotion,
-  AnimatePresence,
-} from "framer-motion";
+import { testData } from "../../data/testData";
+import { useLocalData, useToTop } from "../../hooks";
+import { RESULT_DATA_KEY } from "../../utils/constant";
+import { THook } from "../../utils/I18n/i18n";
+import EditorHero from "./EditorHero";
+import { formSections } from "./formSections";
 
-/** 页面各区域的入场编排延迟基数（秒） */
-const STAGGER_BASE = 0.12;
-
-/** ease-out-quart 缓动曲线 */
-const EASE_OUT_QUART: [number, number, number, number] = [0.25, 1, 0.5, 1];
-
-/** 进度百分比阈值 */
-const PROGRESS_THRESHOLDS = {
-  QUARTER: 25,
-  HALF: 50,
-  ALMOST: 80,
-  COMPLETE: 100,
-} as const;
-
-/** 进度阶段对应的色彩配置：进度条颜色 + 鼓励文案颜色 */
-const PROGRESS_STAGE_COLORS = {
-  start: { bar: "primary", text: "text-primary-400/70" },
-  quarter: { bar: "primary", text: "text-primary-300" },
-  half: { bar: "warning", text: "text-warning-400" },
-  almost: { bar: "secondary", text: "text-secondary-400" },
-  complete: { bar: "success", text: "text-success-400 font-medium" },
-} as const;
-
-/** 区域入场动画 variants */
-const sectionVariants = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      delay: i * STAGGER_BASE,
-      duration: 0.5,
-      ease: EASE_OUT_QUART,
-    },
-  }),
-};
-
-/** 表单项入场 variants（视口内触发） */
-const formItemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: EASE_OUT_QUART,
-    },
-  },
-};
-
-/** 按钮微交互配置 */
-const buttonMotionProps = {
-  whileHover: { scale: 1.03 },
-  whileTap: { scale: 0.97 },
-  transition: { duration: 0.15, ease: EASE_OUT_QUART },
-};
-
-/** 进度条完成时的庆祝脉冲动画 */
-const celebrateVariants = {
-  idle: { scale: 1 },
-  celebrate: {
-    scale: [1, 1.04, 1],
-    transition: {
-      duration: 0.5,
-      ease: EASE_OUT_QUART,
-    },
-  },
-};
-
-/** 鼓励文案淡入淡出 */
-const encourageVariants = {
-  initial: { opacity: 0, y: 6 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT_QUART } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.2 } },
-};
-
-/** 档案录入页仅编排展示；选择器、持久化与生成数据继续使用原有契约。 */
-function App(): React.JSX.Element {
+/** 录入页按用途排列原有控件，所有选择与文字继续保存到同一个本地草稿。 */
+export default function App(): JSX.Element {
   useToTop();
-  const shouldReduceMotion = useReducedMotion();
-  const [isShowPopover, setIsShowPopover] = useState(false);
-  /** 生成按钮点击后的短暂成功反馈 */
-  const [isGenerating, setIsGenerating] = useState(false);
-  const generateTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const { t } = THook();
-  const goto = useNavigate();
-  const { localData, setLocalData } = useLocalData<Record<string, string>>(
-    RESULT_DATA_KEY,
-    {}
-  );
+  const navigate = useNavigate();
+  const { localData, setLocalData } = useLocalData<Record<string, string>>(RESULT_DATA_KEY, {});
+  const [showValidation, setShowValidation] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const timerRef = useRef<number>();
+  const progressRef = useRef<HTMLElement>(null);
+  const filled = FormMap.filter(({ field }) => Boolean(localData?.[field])).length;
+  const percentage = Math.round(filled / FormMap.length * 100);
 
-  /** 已填写的表单项数量 */
-  const filledCount = localData
-    ? Object.values(localData).filter(Boolean).length
-    : 0;
-  /** 表单项总数 */
-  const totalCount = FormMap.length;
-  /** 进度百分比 */
-  const progressPercent = (filledCount / totalCount) * 100;
-  /** 是否全部完成 */
-  const isComplete = filledCount === totalCount;
+  // 短暂的生成反馈沿用原流程，卸载时取消尚未执行的路由跳转。
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  /** 根据进度返回阶段 key（同时决定鼓励文案和色彩） */
-  const progressStage = useMemo(() => {
-    if (progressPercent >= PROGRESS_THRESHOLDS.COMPLETE) return "complete";
-    if (progressPercent >= PROGRESS_THRESHOLDS.ALMOST) return "almost";
-    if (progressPercent >= PROGRESS_THRESHOLDS.HALF) return "half";
-    if (progressPercent >= PROGRESS_THRESHOLDS.QUARTER) return "quarter";
-    return "start";
-  }, [progressPercent]);
-
-  /** 当前阶段的 i18n key */
-  const encourageKey = `progress_${progressStage}` as const;
-  /** 当前阶段的色彩配置 */
-  const stageColors = PROGRESS_STAGE_COLORS[progressStage];
-
-  /** 关闭动画时的降级配置 */
-  const noMotion = shouldReduceMotion
-    ? { initial: undefined, animate: undefined, variants: undefined }
-    : {};
-
-  /** 处理生成按钮点击：有数据时播放短暂反馈后跳转 */
-  const handleGenerate = () => {
-    if (!localData || Object.values(localData).length === 0) {
-      setIsShowPopover((old) => !old);
+  const generate = (): void => {
+    if (!filled) {
+      setShowValidation(true);
+      progressRef.current?.focus();
       return;
     }
     if (isGenerating) return;
     setIsGenerating(true);
-    clearTimeout(generateTimerRef.current);
-    generateTimerRef.current = setTimeout(() => {
-      goto("/result");
-    }, 400);
+    timerRef.current = window.setTimeout(() => navigate("/result"), 400);
+  };
+
+  const previewExample = (): void => {
+    window.clearTimeout(timerRef.current);
+    setLocalData(testData);
+    navigate("/result");
   };
 
   return (
-    <div className="career-page">
-      <motion.div
-        className="career-shell"
-        initial="hidden"
-        animate="visible"
-        {...noMotion}
-      >
-        <header className="career-header">
-          <a href="/" className="career-wordmark" aria-label="Arknights">ARKNIGHTS<span>明日方舟</span></a>
-          <Footer />
-        </header>
-        <motion.section className="career-intro" variants={sectionVariants} custom={0}>
-          <div>
-            <h1>CAREER<br /><span>ARCHIVE</span></h1>
-            <p className="career-title">{t("Arknights Career Generator")}</p>
-          </div>
-          <div className="career-intro-note">
-            <span>RHODES ISLAND / TERRA</span>
-            <p>{t("selectOrFillOne")}</p>
-            <a href="#career-fields">{t("edit")} <span aria-hidden="true">↓</span></a>
-          </div>
-        </motion.section>
-
-        {/* 进度 */}
-        <motion.div
-          className="career-progress"
-          variants={sectionVariants}
-          custom={2}
-        >
-          <motion.div
-            variants={shouldReduceMotion ? undefined : celebrateVariants}
-            animate={isComplete && !shouldReduceMotion ? "celebrate" : "idle"}
-          >
-            <Progress
-              size="sm"
-              value={progressPercent}
-              color={stageColors.bar}
-              showValueLabel
-              label={`${filledCount}/${totalCount}`}
-              classNames={{
-                label: "text-xs text-default-500",
-                value: "text-xs text-default-500",
-              }}
-            />
-          </motion.div>
-          <div className="h-5 mt-1.5 overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={encourageKey}
-                className={`text-xs text-center ${stageColors.text}`}
-                {...(shouldReduceMotion ? {} : encourageVariants)}
-              >
-                {t(encourageKey)}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-        </motion.div>
-
-        {/* 桌面多栏、手机单栏；不改变字段顺序，键盘与视觉阅读顺序一致。 */}
-        <div id="career-fields" className="career-fields">
-          {Object.values(FormMap).map((item) => {
-            const Com = item.components;
-            const { params } = item;
-            if (!Com) {
-              return null;
-            }
-            const onSave = (val: string) => {
-              setLocalData({
-                ...localData,
-                [item.field]: val,
-              });
-            };
-
-            return (
-              <motion.div
-                key={item.field + item.name}
-                className="career-field"
-                variants={formItemVariants}
-                initial={shouldReduceMotion ? undefined : "hidden"}
-                whileInView={shouldReduceMotion ? undefined : "visible"}
-                viewport={{ once: true, margin: "-40px" }}
-              >
-                <Com
-                  {...((params || {}) as typeof Com)}
-                  formValue={localData ? localData[item.field] : ""}
-                  onSave={(val: string) => {
-                    onSave(val);
-                  }}
-                />
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* 操作按钮 */}
-        <motion.div
-          className="career-actions"
-          initial={shouldReduceMotion ? undefined : "hidden"}
-          whileInView={shouldReduceMotion ? undefined : "visible"}
-          viewport={{ once: true, margin: "-20px" }}
-          variants={{
-            hidden: {},
-            visible: {
-              transition: {
-                staggerChildren: 0.08,
-              },
-            },
-          }}
-        >
-          <motion.div
-            variants={formItemVariants}
-            {...(shouldReduceMotion ? {} : buttonMotionProps)}
-          >
-            <Popover
-              placement="top"
-              isOpen={isShowPopover}
-              onOpenChange={handleGenerate}
-            >
-              <PopoverTrigger>
-                <Button
-                  color={isGenerating ? "success" : "primary"}
-                  isLoading={isGenerating}
-                  className="career-generate"
-                >
-                  {isGenerating ? "✓" : t("generate")}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent>
-                <div className="px-2 py-1">
-                  <p className="text-small font-semibold">{t("prompt")}</p>
-                  <p className="text-tiny text-default-500">
-                    {t("selectOrFillOne")}
-                  </p>
+    <>
+      <ArchiveHeader page="editor" onPreview={generate} />
+      <div className="archive-width editor-page">
+        <EditorHero onExample={previewExample} />
+        <div className="editor-workspace">
+          <div className="editor-form">
+            <div className="editor-form__intro">
+              <h2>{t("archiveEditor")}</h2>
+              <span className="archive-pill archive-pill--neutral">{t("archiveOptional")}</span>
+            </div>
+            {formSections.map(({ id, title, description, icon, tone, fields }) => (
+              <section key={id} id={id} className="editor-section" data-tone={tone} aria-labelledby={id + "-heading"}>
+                <div className="editor-section__header">
+                  <span className="archive-section-icon"><ArchiveIcon name={icon} /></span>
+                  <div><h3 id={id + "-heading"}>{t(title)}</h3><p>{t(description)}</p></div>
                 </div>
-              </PopoverContent>
-            </Popover>
-          </motion.div>
-
-          <motion.div
-            variants={formItemVariants}
-            {...(shouldReduceMotion ? {} : buttonMotionProps)}
-          >
-            <Button
-              color="secondary"
-              variant="flat"
-              onPress={() => {
-                setLocalData(testData);
-                goto("/result");
-              }}
-            >
-              {t("previewExample")}
-            </Button>
-          </motion.div>
-        </motion.div>
-        <InfoModal />
-      </motion.div>
-    </div>
+                <div className="editor-section__fields">
+                  {fields.map((item) => {
+                    return (
+                      <div key={item.field} className="editor-field" data-field={item.field}>
+                        {item.render({ fieldLabel: item.name, formValue: localData?.[item.field] ?? "", onSave: (value: string) => {
+                          setLocalData({ ...localData, [item.field]: value });
+                          if (value) setShowValidation(false);
+                        } })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+          <aside className="editor-sidebar" ref={progressRef} tabIndex={-1} aria-labelledby="progress-heading">
+            <div className="editor-sidebar__card">
+              <div className="editor-sidebar__heading"><h2 id="progress-heading">{t("archiveProgress")}</h2><strong>{percentage}%</strong></div>
+              <progress value={filled} max={FormMap.length} aria-labelledby="progress-heading" />
+              <p className="editor-sidebar__caption"><span>{filled} / {FormMap.length} {t("archiveCompleted")}</span><span><ArchiveIcon name="check" size={14} />{t("archiveLocal")}</span></p>
+              <nav className="editor-index" aria-label={t("archiveNavigation")}>
+                {formSections.map(({ id, title, icon, tone, fields }) => (
+                  <a key={id} href={"#" + id} data-tone={tone}>
+                    <span className="archive-section-icon"><ArchiveIcon name={icon} size={16} /></span>
+                    <span>{t(title)}</span>
+                    <small>{fields.filter(({ field }) => Boolean(localData?.[field])).length}/{fields.length}</small>
+                  </a>
+                ))}
+              </nav>
+              {showValidation ? <p className="archive-feedback" role="alert">{t("selectOrFillOne")}</p> : null}
+              <Button className="editor-generate" onPress={generate} isLoading={isGenerating}>
+                {t("archiveGenerate")}<ArchiveIcon name="arrow" size={18} />
+              </Button>
+            </div>
+          </aside>
+        </div>
+        <div className="editor-mobile-actions">
+          <span>{filled}/{FormMap.length} {t("archiveCompleted")}</span>
+          <Button onPress={generate} isLoading={isGenerating}>{t("archiveGenerate")}<ArchiveIcon name="arrow" size={17} /></Button>
+        </div>
+      </div>
+      <InfoModal />
+    </>
   );
 }
-
-export default App;

@@ -12,6 +12,7 @@ import {
   Card,
   CardBody,
 } from "./ui";
+import ArchiveIcon from "./ArchiveIcon";
 import i18n, { THook } from "../utils/I18n/i18n";
 
 // 语言选项
@@ -23,6 +24,8 @@ const LANGUAGES = [
 
 // 资源链接
 const RESOURCE_LINKS = [
+  { key: "siteAuthor", href: "https://www.xiaohongshu.com/user/profile/617ce3ac000000000201bc2c?xhsshare=CopyLink&appuid=617ce3ac000000000201bc2c&apptime=1652512227", icon: <ArchiveIcon name="user" size={16} /> },
+  { key: "formAuthor", href: "https://www.xiaohongshu.com/user/profile/62d47a26000000000e00d3cd?xhsshare=CopyLink&appuid=617ce3ac000000000201bc2c&apptime=1732271959&share_id=16d16c386cd64b92a6a2b7a5d09231ae", icon: <ArchiveIcon name="pencil" size={16} /> },
   {
     key: "siteRepo",
     href: "https://github.com/SHUAXINDIARY/Arknights",
@@ -72,57 +75,18 @@ const RESOURCE_LINKS = [
       </svg>
     ),
   },
-];
+] as const satisfies readonly { key: string; label?: string; href: string; icon: React.JSX.Element }[];
 
-const Footer = () => {
+/** 页眉入口共享语言及来源链接，作者链接与其他站点资源放在同一面板。 */
+const Footer = (): React.JSX.Element => {
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const { t } = THook();
 
   return (
-    <div className="w-full max-w-lg mb-6">
-      {/* 主要链接区域 */}
-      <div className="flex items-center justify-center gap-3 mb-4">
-        {/* 站点作者 */}
-        <Link
-          href="https://www.xiaohongshu.com/user/profile/617ce3ac000000000201bc2c?xhsshare=CopyLink&appuid=617ce3ac000000000201bc2c&apptime=1652512227"
-          target="_blank"
-          className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-default-100/50 hover:bg-default-200/70 transition-all duration-200"
-        >
-          <span className="text-lg">👤</span>
-          <span className="text-sm text-default-600 group-hover:text-default-800 transition-colors">
-            {t("siteAuthor")}
-          </span>
-        </Link>
-
-        {/* 分隔点 */}
-        <div className="w-1 h-1 rounded-full bg-default-300" />
-
-        {/* 表单作者 */}
-        <Link
-          href="https://www.xiaohongshu.com/user/profile/62d47a26000000000e00d3cd?xhsshare=CopyLink&appuid=617ce3ac000000000201bc2c&apptime=1732271959&share_id=16d16c386cd64b92a6a2b7a5d09231ae"
-          target="_blank"
-          className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-default-100/50 hover:bg-default-200/70 transition-all duration-200"
-        >
-          <span className="text-lg">📝</span>
-          <span className="text-sm text-default-600 group-hover:text-default-800 transition-colors">
-            {t("formAuthor")}
-          </span>
-        </Link>
-
-        {/* 分隔点 */}
-        <div className="w-1 h-1 rounded-full bg-default-300" />
-
-        {/* 语言和更多设置 */}
-        <Button
-          variant="light"
-          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-default-100/50 hover:bg-default-200/70 min-w-0 h-auto"
-          onPress={onOpen}
-        >
-          <span className="text-lg">🌐</span>
-          <span className="text-sm text-default-600">{t("Language")}</span>
-        </Button>
-      </div>
-
+    <div className="archive-settings">
+      <Button variant="bordered" color="default" onPress={onOpen} aria-label={t("Language")}>
+        <ArchiveIcon name="globe" size={17} /><span>{t("Language")}</span>
+      </Button>
       {/* 设置抽屉 */}
       <Drawer
         isOpen={isOpen}
@@ -191,7 +155,7 @@ const Footer = () => {
                       >
                         <span className="text-default-500">{link.icon}</span>
                         <span className="text-sm font-medium">
-                          {link.label || t(link.key as "siteRepo")}
+                          {"label" in link ? link.label : t(link.key)}
                         </span>
                         <svg
                           className="w-3.5 h-3.5 ml-auto text-default-400"
@@ -227,12 +191,6 @@ const Footer = () => {
         </DrawerContent>
       </Drawer>
 
-      {/* 底部装饰线 */}
-      <div className="flex items-center justify-center gap-2">
-        <div className="h-px w-16 bg-gradient-to-r from-transparent to-default-200" />
-        <div className="w-1.5 h-1.5 rounded-full bg-default-300" />
-        <div className="h-px w-16 bg-gradient-to-l from-transparent to-default-200" />
-      </div>
     </div>
   );
 };

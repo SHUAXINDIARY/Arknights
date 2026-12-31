@@ -1,4 +1,3 @@
-import { FieldNameMap, FormField } from "./constant";
 export { isApple, savePngByCanvas, savePngByHtmlInCanvas } from "./screenshot";
 
 export const downloadImage = (base64Data: string, filename: string) => {
@@ -47,22 +46,19 @@ export const imageUrlToBase64 = (url: string) => {
     });
 };
 
-export const generateData = async (data: typeof FieldNameMap) => {
-    const newData = {} as typeof FieldNameMap;
+/** Convert the field values of a saved draft while preserving its storage keys. */
+export const generateData = async (data: Record<string, string>): Promise<Record<string, string>> => {
+    const newData: Record<string, string> = {};
     for (const key in data) {
-        const _key = key as FormField;
-        const item = data[_key as FormField];
+        const item = data[key];
         // 判断是否是图片
         if (item.includes("https")) {
             // 转换图片为base64
             const imgData = await imageUrlToBase64(item);
-            newData[_key] = imgData as string;
+            newData[key] = imgData as string;
         } else {
-            newData[_key] = item;
+            newData[key] = item;
         }
     }
     return newData;
 };
-
-
-
