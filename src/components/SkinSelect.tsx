@@ -24,11 +24,13 @@ export interface SkinSelectProps {
   data?: ImageOption[];
   useAvatarShowImg?: boolean;
   useCardShow?: boolean;
+  /** 调用方在字段外展示已选图片时，可省去触发器里的重复缩略图。 */
+  showSelectedThumbnail?: boolean;
   placeholder?: string;
 }
 
 /** 预览和勾选状态跟随已存值。点击素材后沿用立即保存并关闭的行为。 */
-export default function SkinSelect({ label, fieldLabel, onSave, formValue, data = skinList, useCardShow = true, useAvatarShowImg = false, placeholder }: SkinSelectProps): JSX.Element {
+export default function SkinSelect({ label, fieldLabel, onSave, formValue, data = skinList, useCardShow = true, useAvatarShowImg = false, showSelectedThumbnail = true, placeholder }: SkinSelectProps): JSX.Element {
   const id = useId();
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const { t } = THook();
@@ -50,7 +52,9 @@ export default function SkinSelect({ label, fieldLabel, onSave, formValue, data 
     <div className="archive-picker">
       <span className="archive-field-label" id={id + "-label"}>{title}</span>
       <button type="button" className="archive-control archive-picker__trigger" aria-haspopup="dialog" aria-expanded={isOpen} aria-labelledby={id + "-label " + id + "-value"} onClick={onOpen}>
-        {formValue ? <LazyLoadAvatar className="archive-picker__thumbnail" url={formValue} useAvatar={useAvatarShowImg} /> : <span className="archive-picker__leading"><ArchiveIcon name="image" size={17} /></span>}
+        {formValue && showSelectedThumbnail ? (
+          <LazyLoadAvatar className="archive-picker__thumbnail" url={formValue} useAvatar={useAvatarShowImg} />
+        ) : <span className="archive-picker__leading"><ArchiveIcon name="image" size={17} /></span>}
         <span id={id + "-value"} className={formValue ? "" : "archive-placeholder"}>{selectedText || (formValue ? title : label || t("archiveChoose"))}</span>
         <ArchiveIcon name="chevron" size={16} />
       </button>

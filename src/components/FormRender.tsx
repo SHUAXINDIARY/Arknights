@@ -513,6 +513,8 @@ export const FormMap = [
       },
       useAvatarShowImg: true,
       useCardShow: false,
+      // 个人资料标题负责展示已选头像，选择框保留名称。
+      showSelectedThumbnail: false,
       data: [...AvatarList, ...memberNameAvatarMap, ...MedalDataListMap].map(
         (
           item:

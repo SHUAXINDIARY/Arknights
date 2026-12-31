@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { useNavigate } from "react-router";
 import ArchiveHeader from "../../components/ArchiveHeader";
 import ArchiveIcon from "../../components/ArchiveIcon";
+import LazyLoadAvatar from "../../components/LazyLoadAvatar";
 import { Button } from "../../components/ui";
 import { FormMap } from "../../components/FormRender";
 import InfoModal from "../../components/InfoModal";
@@ -23,6 +24,8 @@ export default function App(): JSX.Element {
   const [isGenerating, setIsGenerating] = useState(false);
   const timerRef = useRef<number>();
   const progressRef = useRef<HTMLElement>(null);
+  // 标题头像直接读取草稿，选择、刷新和返回编辑时都使用同一份数据。
+  const profileAvatar = localData?.customAvatar;
   const filled = FormMap.filter(({ field }) => Boolean(localData?.[field])).length;
   const percentage = Math.round(filled / FormMap.length * 100);
 
@@ -57,23 +60,36 @@ export default function App(): JSX.Element {
               <h2>{t("archiveEditor")}</h2>
               <span className="archive-pill archive-pill--neutral">{t("archiveOptional")}</span>
             </div>
-            {formSections.map(({ id, title, description, icon, tone, fields }) => (
+            {formSections.map(({ id, title, description, icon, tone, groups }) => (
               <section key={id} id={id} className="editor-section" data-tone={tone} aria-labelledby={id + "-heading"}>
                 <div className="editor-section__header">
-                  <span className="archive-section-icon"><ArchiveIcon name={icon} /></span>
+                  <span className="archive-section-icon">
+                    {id === "profile" && profileAvatar ? (
+                      <LazyLoadAvatar className="editor-section__avatar" url={profileAvatar} useAvatar useLazyLoad={false} alt={t("customAvatar")} />
+                    ) : <ArchiveIcon name={icon} />}
+                  </span>
                   <div><h3 id={id + "-heading"}>{t(title)}</h3><p>{t(description)}</p></div>
                 </div>
-                <div className="editor-section__fields">
-                  {fields.map((item) => {
-                    return (
-                      <div key={item.field} className="editor-field" data-field={item.field}>
-                        {item.render({ fieldLabel: item.name, formValue: localData?.[item.field] ?? "", onSave: (value: string) => {
-                          setLocalData({ ...localData, [item.field]: value });
-                          if (value) setShowValidation(false);
-                        } })}
+                <div className="editor-section__groups">
+                  {groups.map((group) => (
+                    <div className="editor-group" key={group.id} data-group={group.id}>
+                      {group.title ? <h4 className="editor-group__title">{t(group.title)}</h4> : null}
+                      <div className="editor-section__fields">
+                        {group.fields.map((item) => (
+                          <div key={item.field} className="editor-field" data-field={item.field}>
+                            {item.render({
+                              fieldLabel: item.name,
+                              formValue: localData?.[item.field] ?? "",
+                              onSave: (value: string) => {
+                                setLocalData({ ...localData, [item.field]: value });
+                                if (value) setShowValidation(false);
+                              },
+                            })}
+                          </div>
+                        ))}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               </section>
             ))}
@@ -84,13 +100,17 @@ export default function App(): JSX.Element {
               <progress value={filled} max={FormMap.length} aria-labelledby="progress-heading" />
               <p className="editor-sidebar__caption"><span>{filled} / {FormMap.length} {t("archiveCompleted")}</span><span><ArchiveIcon name="check" size={14} />{t("archiveLocal")}</span></p>
               <nav className="editor-index" aria-label={t("archiveNavigation")}>
-                {formSections.map(({ id, title, icon, tone, fields }) => (
-                  <a key={id} href={"#" + id} data-tone={tone}>
-                    <span className="archive-section-icon"><ArchiveIcon name={icon} size={16} /></span>
-                    <span>{t(title)}</span>
-                    <small>{fields.filter(({ field }) => Boolean(localData?.[field])).length}/{fields.length}</small>
-                  </a>
-                ))}
+                {formSections.map(({ id, title, icon, tone, groups }) => {
+                  // 侧栏跟随实际渲染的字段统计，细分干员字段后仍只显示一项总进度。
+                  const fields = groups.flatMap((group) => group.fields);
+                  return (
+                    <a key={id} href={"#" + id} data-tone={tone}>
+                      <span className="archive-section-icon"><ArchiveIcon name={icon} size={16} /></span>
+                      <span>{t(title)}</span>
+                      <small>{fields.filter(({ field }) => Boolean(localData?.[field])).length}/{fields.length}</small>
+                    </a>
+                  );
+                })}
               </nav>
               {showValidation ? <p className="archive-feedback" role="alert">{t("selectOrFillOne")}</p> : null}
               <Button className="editor-generate" onPress={generate} isLoading={isGenerating}>

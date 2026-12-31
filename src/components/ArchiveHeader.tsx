@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { Link } from "react-router";
+import archiveBrandImage from "../assets/archive-brand.png";
 import { THook } from "../utils/I18n/i18n";
 import ArchiveIcon from "./ArchiveIcon";
 import Footer from "./Footer";
@@ -16,7 +17,8 @@ export default function ArchiveHeader({ page, onPreview }: ArchiveHeaderProps): 
     <header className="archive-header">
       <div className="archive-width archive-header__inner">
         <Link className="archive-brand" to="/">
-          <span className="archive-brand__mark"><ArchiveIcon name="archive" size={22} /></span>
+          {/* 旁边的品牌文字已提供链接名称，头像只作装饰。 */}
+          <img className="archive-brand__mark" src={archiveBrandImage} alt="" />
           <span>ARKNIGHTS<small>CAREER ARCHIVE</small></span>
         </Link>
         <nav className="archive-nav" aria-label={t("archiveNavigation")}>
