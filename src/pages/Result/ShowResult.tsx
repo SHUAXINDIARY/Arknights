@@ -12,48 +12,50 @@ import ResultGallery from "./ResultGallery";
 import ResultToast from "./ResultToast";
 import { useResult } from "./useResult";
 
-/** One responsive document is captured at its current width. Controls and overlays stay outside it. */
+/** 档案内容按当前宽度导出，页面操作与图片预览放在截图区域外。 */
 export default function ShowResult(): JSX.Element {
   useToTop();
   const result = useResult();
   const { data, ref, isSaving, handleSave, goto, t } = result;
+  // 三组图片共用一个预览弹窗，关闭时清除当前条目。
   const [preview, setPreview] = useState<ArchiveImageCard | null>(null);
   const cards = getResultCards(result, i18n.language);
   const labels = FieldNameMapForI18n();
   const avatar = data.customAvatar || data.main;
   const notes = (["favoriteMode", "favoriteEP", "hopeMember"] as const).filter((field) => data[field]);
-  const hasCards = Boolean(cards.operators.length || cards.memories.length || cards.collection.length);
-  const hasArchive = Boolean(avatar || data.name || hasCards || notes.length);
+  const hasArchive = Boolean(avatar || data.name || notes.length || cards.operators.length || cards.memories.length || cards.collection.length);
+  // 两处复用同一组操作，断点只显示一处，让键盘顺序与页面位置一致。
+  const actions = (
+    <>
+      <Button variant="light" color="default" onPress={() => goto("/")}><ArchiveIcon name="pencil" size={18} />{t("edit")}</Button>
+      <Button isLoading={isSaving} onPress={handleSave}><ArchiveIcon name="download" size={18} />{isSaving ? t("saving...") : t("export_result")}</Button>
+    </>
+  );
 
   return (
     <>
       <ArchiveHeader page="result" />
       <div className="archive-width result-page">
-        <div className="result-toolbar">
-          <h1>{t("archiveOverview")}</h1>
-          <div className="result-toolbar__actions">
-            <Button variant="bordered" color="default" onPress={() => goto("/")}><ArchiveIcon name="pencil" size={18} />{t("edit")}</Button>
-            <Button isLoading={isSaving} onPress={handleSave}><ArchiveIcon name="download" size={18} />{isSaving ? t("saving...") : t("export_result")}</Button>
-          </div>
-        </div>
+        <div className="result-toolbar result-toolbar--top">{actions}</div>
         <div ref={ref} className="result-sheet">
           <header className="result-profile">
             <div className="result-profile__identity">
-              {avatar ? <LazyLoadAvatar url={avatar} useAvatar useLazyLoad={false} className="result-profile__avatar" /> : <span className="result-profile__avatar result-profile__avatar--empty"><ArchiveIcon name="user" size={32} /></span>}
-              <div><p className="archive-kicker">RHODES ISLAND <span /> CAREER ARCHIVE</p><h2>{data.name || t("resultArchive")}</h2></div>
+              {avatar ? <LazyLoadAvatar url={avatar} useAvatar useLazyLoad={false} className="result-profile__avatar" /> : null}
+              <h1>{data.name || t("resultArchive")}</h1>
             </div>
             {notes.length ? <dl className="result-profile__notes">{notes.map((field) => (
               <div key={field}><dt>{labels[field]}</dt><dd>{data[field]}</dd></div>
             ))}</dl> : null}
           </header>
           {hasArchive ? (
-            <div className="result-galleries">
-              <ResultGallery title={t("resultOperators")} icon="team" tone="purple" layout="operators" cards={cards.operators} onPreview={setPreview} />
-              <ResultGallery title={t("resultMemories")} icon="flag" tone="mint" layout="memories" cards={cards.memories} onPreview={setPreview} />
-              <ResultGallery title={t("resultCollection")} icon="layers" tone="pink" layout="collection" cards={cards.collection} onPreview={setPreview} />
-            </div>
+            <>
+              <ResultGallery title={t("resultOperators")} tone="purple" layout="operators" cards={cards.operators} onPreview={setPreview} />
+              <ResultGallery title={t("resultMemories")} tone="mint" layout="memories" cards={cards.memories} onPreview={setPreview} />
+              <ResultGallery title={t("resultCollection")} tone="pink" layout="collection" cards={cards.collection} onPreview={setPreview} />
+            </>
           ) : <p className="result-empty">{t("archiveEmpty")}</p>}
         </div>
+        <div className="result-toolbar result-toolbar--bottom">{actions}</div>
       </div>
       <Modal isOpen={Boolean(preview)} onOpenChange={(open) => { if (!open) setPreview(null); }}>
         {preview ? <ModalContent aria-labelledby="result-preview-title" className="result-preview">
